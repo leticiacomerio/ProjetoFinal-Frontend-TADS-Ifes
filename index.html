@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Leds - Laboratório do Ifes Serra</title>
+  <meta name="description" content="Laboratório de Extensão em Desenvolvimento de Soluções do Ifes Campus Serra.">
+  <link rel="icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAIAAAAlC+aJAAAApUlEQVR42u3ZQQ5AMBAFUMQBLC25nwM4ggO4n6vYiY2kLNppvFnZiLx0fmradpjGpubqmsoLAAAAAAAAAAAAoFz1b19Yju163ufVCgDUDmhTZuJ73z9VqTxoIYAcGYicBy0EkDsD0fKghQBKZiBCHrQQQO6Z2D4A4FzIPADwvww4FwIwD3y/H0jJT0o9fUsLAeT+F4pwL6aFACKeC1kBAAAAgCrrBDlRIakK29MpAAAAAElFTkSuQmCC" type="image/png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600;700&amp;family=VT323&amp;display=swap">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+  <style>
+/* Tema: computação vintage (terminal de fósforo verde + janelas antigas) */
+:root {
+  --principal: #1f5c3f;    /* verde placa de circuito */
+  --secundaria: #b8471a;   /* laranja ferrugem */
+  --fundo: #ede4cc;        /* bege gabinete de PC */
+  --texto: #1e1b16;        /* preto quente */
+  --tela: #102018;
+  --fosforo: #7cffa0;
+  --papel: #fffaeb;
+  --sombra: 6px 6px 0 var(--texto);
+  --fonte-titulo: "VT323", "Courier New", monospace;
+  --fonte-texto: "IBM Plex Mono", "Courier New", monospace;
+}
+
+html { scroll-padding-top: 80px; }
+
+body {
+  background: var(--fundo);
+  color: var(--texto);
+  font-family: var(--fonte-texto);
+  font-size: 0.95rem;
+  line-height: 1.7;
+}
+
+h1, h2, h3, .navbar-brand, .marca {
+  font-family: var(--fonte-titulo);
+  font-weight: 400;
+  line-height: 1.05;
+}
+
+h1 { font-size: 3rem; }
+h2 { font-size: 3rem; margin-bottom: 1.25rem; }
+h2::before { content: "> "; color: var(--secundaria); }
+.card-title.h4 { font-size: 2rem; }
+
+a { color: var(--principal); }
+a:focus-visible, button:focus-visible { outline: 3px dashed var(--secundaria); outline-offset: 3px; }
+
+/* Cabeçalho */
+.topo { background: var(--tela); border-bottom: 4px solid var(--secundaria); }
+.navbar-brand { font-size: 2.2rem; color: var(--fosforo) !important; }
+.topo .nav-link { color: var(--papel); }
+.topo .nav-link::before { content: "["; opacity: 0; }
+.topo .nav-link::after { content: "]"; opacity: 0; }
+.topo .nav-link:hover, .topo .nav-link:focus, .topo .nav-link.active { color: var(--fosforo); }
+.topo .nav-link:hover::before, .topo .nav-link:hover::after,
+.topo .nav-link:focus::before, .topo .nav-link:focus::after { opacity: 1; }
+.navbar-toggler { border-color: var(--fosforo); border-radius: 0; }
+
+.cursor { animation: piscar 1s steps(1) infinite; }
+@keyframes piscar { 50% { opacity: 0; } }
+
+/* Abertura */
+.hero {
+  padding: 3rem 0;
+  border-bottom: 4px solid var(--texto);
+  background-image:
+    linear-gradient(rgba(31, 92, 63, 0.1) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(31, 92, 63, 0.1) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+.selo { display: inline-block; background: var(--secundaria); color: #fff; padding: 0.1rem 0.6rem; }
+.moldura { border: 3px solid var(--texto); box-shadow: var(--sombra); image-rendering: pixelated; }
+
+.terminal {
+  background: var(--tela);
+  color: var(--fosforo);
+  border: 3px solid var(--texto);
+  box-shadow: var(--sombra);
+  padding: 1rem;
+}
+.terminal-saida { min-height: 7.5rem; margin-bottom: 0.75rem; }
+.btn-terminal { color: var(--fosforo); border: 1px solid var(--fosforo); border-radius: 0; }
+.btn-terminal:hover, .btn-terminal:active, .btn-terminal.ativo { background: var(--fosforo) !important; color: var(--tela) !important; }
+
+/* Seções */
+.secao { padding: 4rem 0; }
+.intro { max-width: 60ch; margin-bottom: 2rem; }
+.secao-escura {
+  background: var(--principal) repeating-linear-gradient(0deg, transparent 0 3px, rgba(0, 0, 0, 0.12) 3px 4px);
+  color: var(--papel);
+  border-block: 4px solid var(--texto);
+}
+.secao-escura h2::before { color: #ffbe46; }
+.secao-escura a { color: var(--papel); }
+.secao-escura .janela { color: var(--texto); }
+
+.numeros { display: flex; flex-wrap: wrap; gap: 1rem; padding: 0; list-style: none; }
+.numeros li { background: var(--tela); color: var(--papel); border: 2px solid var(--texto); box-shadow: 4px 4px 0 var(--secundaria); padding: 0.5rem 1rem; text-align: center; }
+.numeros strong { display: block; font: 400 2.4rem/1 var(--fonte-titulo); color: var(--fosforo); }
+
+/* Janelas (cards) */
+.janela {
+  --bs-card-bg: var(--papel);
+  --bs-card-color: var(--texto);
+  border: 3px solid var(--texto);
+  border-radius: 0;
+  box-shadow: var(--sombra);
+}
+.barra {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0.15rem 0.6rem;
+  background: var(--texto);
+  color: var(--papel);
+  font: 1.15rem var(--fonte-titulo);
+}
+.janela .card-img-top { border-radius: 0; border-bottom: 3px solid var(--texto); height: auto; image-rendering: pixelated; }
+.detalhes { border-top: 2px dashed var(--principal); padding-top: 0.75rem; }
+
+.btn-retro {
+  background: var(--secundaria);
+  color: #fff;
+  border: 2px solid var(--texto);
+  border-radius: 0;
+  box-shadow: 3px 3px 0 var(--texto);
+  font-weight: 600;
+}
+.btn-retro:hover, .btn-retro:focus { background: #943712; color: #fff; }
+.btn-retro:active { background: #943712 !important; color: #fff !important; border-color: var(--texto) !important; transform: translate(3px, 3px); box-shadow: none; }
+
+/* Accordion */
+.accordion {
+  --bs-accordion-bg: var(--papel);
+  --bs-accordion-color: var(--texto);
+  --bs-accordion-border-color: var(--texto);
+  --bs-accordion-border-width: 3px;
+  --bs-accordion-border-radius: 0;
+  --bs-accordion-inner-border-radius: 0;
+  --bs-accordion-active-bg: var(--principal);
+  --bs-accordion-active-color: var(--papel);
+  --bs-accordion-btn-focus-box-shadow: 0 0 0 3px var(--secundaria);
+  box-shadow: var(--sombra);
+}
+.accordion-button { font: 1.5rem var(--fonte-titulo); }
+.accordion-button:not(.collapsed)::after { filter: brightness(0) invert(1); }
+
+/* Formulários */
+.form-control, .form-select { background-color: #fff; border: 2px solid var(--texto); border-radius: 0; }
+.form-control:focus, .form-select:focus { border-color: var(--principal); box-shadow: 4px 4px 0 var(--principal); }
+.form-label { font-weight: 600; }
+fieldset legend { float: none; font-size: inherit; }
+.dropdown-menu {
+  --bs-dropdown-bg: var(--papel);
+  --bs-dropdown-link-color: var(--texto);
+  --bs-dropdown-link-hover-bg: var(--principal);
+  --bs-dropdown-link-hover-color: var(--papel);
+  --bs-dropdown-border-color: var(--texto);
+  --bs-dropdown-border-width: 2px;
+  --bs-dropdown-border-radius: 0;
+  box-shadow: var(--sombra);
+}
+.dropdown-item { white-space: normal; cursor: pointer; }
+.dropdown-item:active, .dropdown-item:focus-within { background: var(--principal); color: var(--papel); }
+.form-check-input:checked { background-color: var(--secundaria); border-color: var(--texto); }
+.alert { border: 2px solid var(--texto); border-radius: 0; }
+
+/* Rodapé */
+.rodape { background: var(--tela); color: var(--papel); padding: 2.5rem 0 1rem; }
+.rodape a { color: var(--fosforo); }
+.marca { font-size: 2.2rem; color: var(--fosforo); margin: 0; }
+.redes { display: flex; flex-wrap: wrap; gap: 1.25rem; padding: 0; list-style: none; }
+.direitos { border-top: 1px dashed var(--fosforo); padding-top: 1rem; margin: 1rem 0 0; font-size: 0.8rem; }
+
+.voltar-topo { position: fixed; right: 1rem; bottom: 1rem; z-index: 1030; }
+
+/* Celular */
+@media (max-width: 575.98px) {
+  h1 { font-size: 2.3rem; }
+  h2 { font-size: 2.5rem; }
+  .hero { padding: 1.5rem 0 2.5rem; }
+  .secao { padding: 2.5rem 0; }
+  .numeros li { flex: 1 1 40%; }
+  .btn-enviar { width: 100%; }
+}
+
+/* Respeita quem prefere menos animação */
+@media (prefers-reduced-motion: reduce) {
+  .cursor { animation: none; }
+}
+</style>
+</head>
+<body>
+  <header class="sticky-top">
+    <nav class="navbar navbar-expand-lg topo" data-bs-theme="dark" aria-label="Menu principal">
+      <div class="container">
+        <a class="navbar-brand" href="#inicio">LEDS<span class="cursor" aria-hidden="true">_</span></a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menu" aria-controls="menu" aria-expanded="false" aria-label="Abrir menu">
+          <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="menu">
+          <ul class="navbar-nav ms-auto">
+            <li class="nav-item"><a class="nav-link" href="#quem-somos">Quem somos</a></li>
+            <li class="nav-item"><a class="nav-link" href="#o-que-fazemos">O que fazemos</a></li>
+            <li class="nav-item"><a class="nav-link" href="#equipe">Equipe</a></li>
+            <li class="nav-item"><a class="nav-link" href="#contato">Contato</a></li>
+          </ul>
+        </div>
+      </div>
+    </nav>
+  </header>
+
+  <main id="inicio">
+    <div class="hero">
+      <div class="container">
+        <div class="row g-4">
+          <div class="col-12">
+            <p class="selo">IFES Campus Serra · desde 2012</p>
+            <h1>Laboratório de Extensão em Desenvolvimento de Soluções</h1>
+            <p class="lead">No Leds, estudantes e professores constroem software para problemas reais. Ensino, pesquisa e extensão no mesmo lugar.</p>
+          </div>
+          <div class="col-12 col-lg-6">
+            <img src="data:image/png;base64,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" class="img-fluid moldura" width="1200" height="680" alt="Ilustração em pixel art de um computador antigo exibindo LEDS OS, com teclado, mouse, disquetes e uma caneca">
+          </div>
+          <div class="col-12 col-lg-6">
+            <div class="terminal h-100 d-flex flex-column justify-content-between">
+              <p class="terminal-saida" id="terminal-saida" aria-live="polite">C:\LEDS&gt; escolha um comando abaixo</p>
+              <div class="d-flex flex-wrap gap-2">
+                <button type="button" class="btn btn-terminal" data-comando="missao">missao</button>
+                <button type="button" class="btn btn-terminal" data-comando="visao">visao</button>
+                <button type="button" class="btn btn-terminal" data-comando="valores">valores</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <section id="quem-somos" class="secao">
+      <div class="container">
+        <h2>Quem somos</h2>
+        <div class="row g-4">
+          <div class="col-12 col-lg-6">
+            <p>O Leds é um laboratório de pesquisa e desenvolvimento do Instituto Federal do Espírito Santo, focado em engenharia de software, inteligência artificial e automação de processos.</p>
+            <p>Nasceu em 2012, no Campus Serra, de uma ideia simples: aproximar a sala de aula dos problemas de verdade. Em vez de esperar o diploma para conhecer o mercado, o estudante entra em uma equipe, recebe demandas de parceiros públicos e privados e aprende fazendo.</p>
+            <ul class="numeros">
+              <li><strong>2012</strong> fundação</li>
+              <li><strong>3</strong> campi</li>
+              <li><strong>7</strong> equipes</li>
+              <li><strong>44</strong> integrantes</li>
+            </ul>
+          </div>
+          <div class="col-12 col-lg-6">
+            <div class="accordion" id="campi">
+              <div class="accordion-item">
+                <h3 class="accordion-header">
+                  <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#campus-0" aria-expanded="true" aria-controls="campus-0">Leds Serra</button>
+                </h3>
+                <div id="campus-0" class="accordion-collapse collapse show" data-bs-parent="#campi">
+                  <div class="accordion-body"><p>Campus principal, onde o laboratório começou em 2012.</p><address class="mb-0">IFES Campus Serra, Rodovia ES-010, Km 6,5, Manguinhos, Serra - ES</address></div>
+                </div>
+              </div>
+              <div class="accordion-item">
+                <h3 class="accordion-header">
+                  <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#campus-1" aria-expanded="false" aria-controls="campus-1">Leds Colatina</button>
+                </h3>
+                <div id="campus-1" class="accordion-collapse collapse" data-bs-parent="#campi">
+                  <div class="accordion-body"><p>Unidade focada em desenvolvimento de software e inteligência artificial.</p><address class="mb-0">IFES Campus Colatina, Av. Arino Gomes Leal, 1700, Santa Margarida, Colatina - ES</address></div>
+                </div>
+              </div>
+              <div class="accordion-item">
+                <h3 class="accordion-header">
+                  <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#campus-2" aria-expanded="false" aria-controls="campus-2">Leds Cachoeiro de Itapemirim</button>
+                </h3>
+                <div id="campus-2" class="accordion-collapse collapse" data-bs-parent="#campi">
+                  <div class="accordion-body"><p>Unidade especializada em automação e sistemas embarcados.</p><address class="mb-0">IFES Campus Cachoeiro, Rod. ES-482, Fazenda Morro Grande, Cachoeiro de Itapemirim - ES</address></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="o-que-fazemos" class="secao secao-escura">
+      <div class="container">
+        <h2>O que fazemos</h2>
+        <p class="intro">Três eixos em um ciclo: o que se ensina vira pesquisa, a pesquisa vira solução e a solução volta para a formação.</p>
+        <div class="row g-4">
+          <div class="col-12 col-md-6 col-lg-4">
+            <article class="card janela h-100">
+              <p class="barra" aria-hidden="true">ensino.exe<span>_ □ ×</span></p>
+              <img src="data:image/png;base64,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CAFACAHgGOkk552P+u5UNcYPLnm27newxrk2YHY6s6Xx2fCZtCMEACEEACEEgCjqXqOfv+QRhk1cvHnPIgAzd9SzAKPg+5TaEQIQTo0CgBACQLhGCEAZfv/1sBev8+y5JTtCABBCABBCAAjXCOGo+9/GjJ7PZ/2no+59esGOEACEEACEEAAeKeWcw7Ovum2c96iE2f29bR+SObayuu53YcrH5+vXPp35+35h7SM7QgAQQgAQQgBoT5rUeec3rv9Y7CJ+d+HlVv/+cd6j0maZb34XYu6uz9kRAoAQAoAQAkD0+l6jbV8nAwA7QgAQQgAQQgAIzyMEINxr1I4QAIQQAIQQAMI1QgBO4Oy5pc6+tsHmrh0hAAghAAghALQn5ZyjzrOvLt68Z9WmrO57VNrsyuq6D4nfBbMn/TuXBj5IdoQAIIQAIIQAsPDM09kqAMyx0q4LDg937AgBQAgBQAgBIFwjBAA7QgAQQgAQQgB4KH3y+rNWAQA7QgAQQgAQQgAQQgAQQgAQQgAQQgAQQgAQQgAQQgAQQgAQQgAQQgAQQgAQQgAQQgAQQgAQQgAQQgAQQgAQQgAQQgAQQgDohjS8fccqAGBHCABCCABCCADlSPnMKasAgB0hAAghAAghAAghAAghAAghAAghAAghAAghAAghAAghAAghAAghAAghAAghAAghAAghAAghAAghAAghAAghAAghAAghAAghAAghAAghAAghAAghAAghAAghAAghALQrDW/fsQoA2BECgBACgBACQDlSPnPKKgBgRwgAQggAQggAQggAQggAQggAQggAQggAQggAQggAQggAQggAQggAQggAQggAQggAQggAQggAQggAQggAQggAQggAQggA3fAPLYDAlJ03t7wAAAAASUVORK5CYII=" class="card-img-top" alt="Monitor antigo, pilha de livros e disquete" width="600" height="400">
+              <div class="card-body d-flex flex-column">
+                <h3 class="card-title h4">Ensino</h3>
+                <p class="card-text">Formação de profissionais qualificados com metodologias inovadoras.</p>
+                <p class="detalhes" id="detalhes-0" hidden>Os estudantes entram em equipes, recebem responsabilidades reais e aprendem fazendo. Áreas de base: Engenharia de Software, com arquitetura, DevOps e qualidade.</p>
+                <button type="button" class="btn btn-retro mt-auto align-self-start btn-detalhes" aria-expanded="false" aria-controls="detalhes-0">Ver mais</button>
+              </div>
+            </article>
+          </div>
+          <div class="col-12 col-md-6 col-lg-4">
+            <article class="card janela h-100">
+              <p class="barra" aria-hidden="true">pesquisa.exe<span>_ □ ×</span></p>
+              <img src="data:image/png;base64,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" class="card-img-top" alt="Chip de inteligência artificial, lupa e gráfico de barras" width="600" height="400">
+              <div class="card-body d-flex flex-column">
+                <h3 class="card-title h4">Pesquisa</h3>
+                <p class="card-text">Conhecimento científico e tecnológico aplicado a problemas concretos.</p>
+                <p class="detalhes" id="detalhes-1" hidden>Ciência de Dados (analytics, big data, visualização) e Inteligência Computacional (machine learning, PLN, visão computacional).</p>
+                <button type="button" class="btn btn-retro mt-auto align-self-start btn-detalhes" aria-expanded="false" aria-controls="detalhes-1">Ver mais</button>
+              </div>
+            </article>
+          </div>
+          <div class="col-12 col-md-6 col-lg-4">
+            <article class="card janela h-100">
+              <p class="barra" aria-hidden="true">extensao.exe<span>_ □ ×</span></p>
+              <img src="data:image/png;base64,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" class="card-img-top" alt="Computador enviando uma solução para uma casa da comunidade" width="600" height="400">
+              <div class="card-body d-flex flex-column">
+                <h3 class="card-title h4">Extensão</h3>
+                <p class="card-text">Soluções que saem do laboratório e chegam à sociedade.</p>
+                <p class="detalhes" id="detalhes-2" hidden>Projetos nascem de demandas de parceiros públicos e privados, como IFES, FAPES, Prodest, InovaSerra e PM-ES, e voltam para eles funcionando.</p>
+                <button type="button" class="btn btn-retro mt-auto align-self-start btn-detalhes" aria-expanded="false" aria-controls="detalhes-2">Ver mais</button>
+              </div>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="equipe" class="secao">
+      <div class="container">
+        <h2>Equipe</h2>
+        <p class="intro">Professores orientadores e estudantes, organizados em equipes que atravessam os projetos do laboratório.</p>
+        <div class="row g-4">
+          <div class="col-12 col-md-6 col-lg-4">
+            <article class="card janela h-100">
+              <p class="barra" aria-hidden="true">equipe_01</p>
+              <div class="card-body">
+                <h3 class="card-title h4">Coordenação</h3>
+                <p class="card-text">Coordena o portfólio do laboratório, prioriza entregas com os parceiros e mantém o alinhamento entre as equipes.</p>
+              </div>
+            </article>
+          </div>
+          <div class="col-12 col-md-6 col-lg-4">
+            <article class="card janela h-100">
+              <p class="barra" aria-hidden="true">equipe_02</p>
+              <div class="card-body">
+                <h3 class="card-title h4">Backend</h3>
+                <p class="card-text">Constrói e sustenta as APIs e regras de negócio das plataformas, do backoffice à prestação de contas.</p>
+              </div>
+            </article>
+          </div>
+          <div class="col-12 col-md-6 col-lg-4">
+            <article class="card janela h-100">
+              <p class="barra" aria-hidden="true">equipe_03</p>
+              <div class="card-body">
+                <h3 class="card-title h4">Frontend</h3>
+                <p class="card-text">Desenvolve as interfaces dos portais e do backoffice, cuidando de usabilidade, acessibilidade e consistência visual.</p>
+              </div>
+            </article>
+          </div>
+          <div class="col-12 col-md-6 col-lg-4">
+            <article class="card janela h-100">
+              <p class="barra" aria-hidden="true">equipe_04</p>
+              <div class="card-body">
+                <h3 class="card-title h4">IA e Agentes</h3>
+                <p class="card-text">Constrói agentes e assistentes de IA para leitura de documentos, análise de requisitos e apoio à decisão.</p>
+              </div>
+            </article>
+          </div>
+          <div class="col-12 col-md-6 col-lg-4">
+            <article class="card janela h-100">
+              <p class="barra" aria-hidden="true">equipe_05</p>
+              <div class="card-body">
+                <h3 class="card-title h4">DevOps e Plataforma</h3>
+                <p class="card-text">Mantém a infraestrutura como código, a entrega contínua e os serviços de identidade e autorização.</p>
+              </div>
+            </article>
+          </div>
+          <div class="col-12 col-md-6 col-lg-4">
+            <article class="card janela h-100">
+              <p class="barra" aria-hidden="true">equipe_06</p>
+              <div class="card-body">
+                <h3 class="card-title h4">Dados</h3>
+                <p class="card-text">Constrói as rotinas de importação, validação e integração de dados que alimentam sistemas e painéis.</p>
+              </div>
+            </article>
+          </div>
+          <div class="col-12 col-md-6 col-lg-4">
+            <article class="card janela h-100">
+              <p class="barra" aria-hidden="true">equipe_07</p>
+              <div class="card-body">
+                <h3 class="card-title h4">Service Desk</h3>
+                <p class="card-text">Padroniza e automatiza o atendimento do laboratório, incluindo o agente Otto, que orquestra os fluxos de suporte.</p>
+              </div>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="contato" class="secao secao-escura">
+      <div class="container">
+        <h2>Contato</h2>
+        <p class="intro">Tem um problema para resolver, uma parceria em mente ou quer entrar para o laboratório? Escreva para a gente.</p>
+        <div class="row g-4">
+          <div class="col-12 col-lg-4">
+            <address>
+              <p><strong>E-mail</strong><br><a href="mailto:leds.ifes@gmail.com">leds.ifes@gmail.com</a></p>
+              <p><strong>Telefone</strong><br><a href="tel:+552731490700">(27)&nbsp;3149&#8209;0700</a></p>
+              <p><strong>Endereço</strong><br>Rodovia ES-010, Km 6,5, Manguinhos, Serra - ES</p>
+              <p><strong>Atendimento</strong><br>Segunda a sexta, das 8h às 18h</p>
+            </address>
+          </div>
+          <div class="col-12 col-lg-8">
+            <div class="card janela">
+              <p class="barra" aria-hidden="true">nova_mensagem.txt<span>_ □ ×</span></p>
+              <div class="card-body">
+                <div class="alert alert-success" id="mensagem-sucesso" role="status" tabindex="-1" hidden></div>
+                <form id="form-contato" novalidate>
+                  <div class="row g-3">
+                    <div class="col-12 col-md-6">
+                      <label for="nome" class="form-label">Nome *</label>
+                      <input type="text" class="form-control" id="nome" name="nome" autocomplete="name" required aria-describedby="erro-nome">
+                      <div class="invalid-feedback" id="erro-nome">Digite o seu nome.</div>
+                    </div>
+                    <div class="col-12 col-md-6">
+                      <label for="email" class="form-label">E-mail *</label>
+                      <input type="email" class="form-control" id="email" name="email" autocomplete="email" required aria-describedby="erro-email">
+                      <div class="invalid-feedback" id="erro-email">Digite um e-mail válido, como voce@exemplo.com.</div>
+                    </div>
+                    <fieldset class="col-12">
+                      <legend class="form-label">Assunto</legend>
+                      <div class="dropdown" id="assunto">
+                        <button type="button" class="form-select text-start" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false">
+                          <span class="visually-hidden">Assunto selecionado: </span><span id="assunto-texto">Propor uma parceria</span>
+                        </button>
+                        <ul class="dropdown-menu w-100">
+                          <li><label class="dropdown-item" for="assunto-parceria"><input class="form-check-input me-2" type="radio" name="assunto" id="assunto-parceria" value="parceria" checked>Propor uma parceria</label></li>
+                          <li><label class="dropdown-item" for="assunto-entrar"><input class="form-check-input me-2" type="radio" name="assunto" id="assunto-entrar" value="entrar">Quero entrar no laboratório</label></li>
+                          <li><label class="dropdown-item" for="assunto-visita"><input class="form-check-input me-2" type="radio" name="assunto" id="assunto-visita" value="visita">Agendar uma visita</label></li>
+                          <li><label class="dropdown-item" for="assunto-outro"><input class="form-check-input me-2" type="radio" name="assunto" id="assunto-outro" value="outro">Outro assunto</label></li>
+                        </ul>
+                      </div>
+                    </fieldset>
+                    <div class="col-12">
+                      <label for="mensagem" class="form-label">Mensagem *</label>
+                      <textarea class="form-control" id="mensagem" name="mensagem" rows="5" maxlength="500" required aria-describedby="erro-mensagem contador"></textarea>
+                      <div class="invalid-feedback" id="erro-mensagem">Escreva a sua mensagem.</div>
+                      <p class="small text-end mb-0" id="contador">0/500 caracteres</p>
+                    </div>
+                    <div class="col-12">
+                      <button type="submit" class="btn btn-retro btn-enviar">Enviar mensagem</button>
+                    </div>
+                  </div>
+                </form>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="rodape">
+    <div class="container">
+      <div class="row g-3">
+        <div class="col-12 col-md-6">
+          <p class="marca">LEDS<span aria-hidden="true">_</span></p>
+          <p>Laboratório de Extensão em Desenvolvimento de Soluções, IFES Campus Serra.</p>
+        </div>
+        <div class="col-12 col-md-6">
+          <ul class="redes">
+            <li><a href="https://github.com/leds-org">GitHub</a></li>
+            <li><a href="https://br.linkedin.com/school/ledsifes/">LinkedIn</a></li>
+            <li><a href="https://www.instagram.com/ledsifes/">Instagram</a></li>
+            <li><a href="https://www.youtube.com/@ledsifes">YouTube</a></li>
+          </ul>
+        </div>
+      </div>
+      <p class="direitos">© 2026 Leds. Trabalho acadêmico, todos os direitos reservados.</p>
+    </div>
+  </footer>
+
+  <button type="button" class="btn btn-retro voltar-topo" id="voltar-topo" aria-label="Voltar ao topo" hidden>▲ Topo</button>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+// Funcionalidades do site do Leds
+
+// 1 e 2) Validação do formulário e agradecimento pelo nome
+const form = document.querySelector("#form-contato");
+
+if (form) {
+  const sucesso = document.querySelector("#mensagem-sucesso");
+  const contador = document.querySelector("#contador");
+  const obrigatorios = [form.elements.nome, form.elements.email, form.elements.mensagem];
+
+  // Vazio (inclusive só espaços) ou recusado pelo type="email"
+  const campoValido = (campo) => campo.value.trim() !== "" && campo.checkValidity();
+
+  const marcarCampo = (campo) => {
+    const valido = campoValido(campo);
+    campo.classList.toggle("is-invalid", !valido);
+    campo.setAttribute("aria-invalid", String(!valido));
+    return valido;
+  };
+
+  const atualizarContador = () => {
+    contador.textContent = `${form.elements.mensagem.value.length}/500 caracteres`;
+  };
+
+  obrigatorios.forEach((campo) => {
+    campo.addEventListener("input", () => {
+      if (campo.classList.contains("is-invalid")) marcarCampo(campo);
+    });
+  });
+
+  form.elements.mensagem.addEventListener("input", atualizarContador);
+
+  form.addEventListener("submit", (evento) => {
+    evento.preventDefault(); // o site não tem servidor
+    sucesso.hidden = true;
+
+    const invalidos = obrigatorios.filter((campo) => !marcarCampo(campo));
+    if (invalidos.length > 0) {
+      invalidos[0].focus();
+      return;
+    }
+
+    const nome = form.elements.nome.value.trim();
+    sucesso.textContent = `Obrigado, ${nome}! Sua mensagem foi enviada.`;
+    sucesso.hidden = false;
+    form.reset();
+    atualizarContador();
+    sucesso.focus();
+  });
+}
+
+// 3) Terminal interativo: cada botão "executa" um comando
+const respostas = {
+  missao: "Desenvolver soluções tecnológicas inovadoras unindo ensino, pesquisa e extensão, formando profissionais preparados para transformar a sociedade.",
+  visao: "Ser um laboratório de referência em inovação tecnológica, reconhecido pela excelência de quem forma e pelo impacto do que entrega.",
+  valores: "Impacto real, formação na prática, colaboração e excelência técnica."
+};
+
+const saida = document.querySelector("#terminal-saida");
+const botoesComando = document.querySelectorAll("[data-comando]");
+let digitacao;
+
+botoesComando.forEach((botao) => {
+  botao.addEventListener("click", () => {
+    const comando = botao.dataset.comando;
+    const texto = `C:\\LEDS> ${comando}\n${respostas[comando]}`;
+    const semAnimacao = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let posicao = semAnimacao ? texto.length : 0;
+
+    clearInterval(digitacao);
+    botoesComando.forEach((outro) => outro.classList.toggle("ativo", outro === botao));
+    // leitores de tela recebem a resposta inteira, sem repetir letra a letra
+    saida.setAttribute("aria-busy", "true");
+
+    const escrever = () => {
+      saida.innerText = texto.slice(0, posicao);
+      if (posicao >= texto.length) {
+        clearInterval(digitacao);
+        saida.setAttribute("aria-busy", "false");
+      }
+      posicao += 2;
+    };
+
+    escrever();
+    if (!semAnimacao) digitacao = setInterval(escrever, 20);
+  });
+});
+
+// 4) Ver mais / ver menos nos cards
+document.querySelectorAll(".btn-detalhes").forEach((botao) => {
+  botao.addEventListener("click", () => {
+    const detalhes = document.getElementById(botao.getAttribute("aria-controls"));
+    detalhes.hidden = !detalhes.hidden;
+    botao.textContent = detalhes.hidden ? "Ver mais" : "Ver menos";
+    botao.setAttribute("aria-expanded", String(!detalhes.hidden));
+  });
+});
+
+// 5) Botão "Voltar ao topo"
+const botaoTopo = document.querySelector("#voltar-topo");
+
+if (botaoTopo) {
+  window.addEventListener("scroll", () => {
+    botaoTopo.hidden = window.scrollY < 400;
+  }, { passive: true });
+
+  botaoTopo.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
+}
+
+// Fecha o menu do celular depois de escolher uma seção
+const menu = document.querySelector("#menu");
+
+if (menu) {
+  menu.querySelectorAll(".nav-link").forEach((link) => {
+    link.addEventListener("click", () => {
+      if (menu.classList.contains("show")) bootstrap.Collapse.getOrCreateInstance(menu).hide();
+    });
+  });
+}
+
+// Assunto: mostra no botão do dropdown a opção marcada
+const assunto = document.querySelector("#assunto");
+
+if (assunto) {
+  const botao = assunto.querySelector("[data-bs-toggle='dropdown']");
+  const texto = assunto.querySelector("#assunto-texto");
+  const opcoes = assunto.querySelectorAll("input[name='assunto']");
+
+  const mostrarEscolha = () => {
+    const marcada = assunto.querySelector("input[name='assunto']:checked");
+    texto.textContent = marcada.parentElement.textContent.trim();
+  };
+
+  const fechar = () => {
+    bootstrap.Dropdown.getOrCreateInstance(botao).hide();
+    botao.focus();
+  };
+
+  opcoes.forEach((opcao) => {
+    opcao.addEventListener("change", mostrarEscolha);
+
+    // clique com o mouse ou toque fecha a lista; as setas do teclado não
+    opcao.parentElement.addEventListener("click", (evento) => {
+      if (evento.detail > 0) fechar();
+    });
+
+    opcao.addEventListener("keydown", (evento) => {
+      if (evento.key === "Enter") {
+        evento.preventDefault();
+        fechar();
+      }
+    });
+  });
+
+  // o form.reset() volta para a primeira opção
+  assunto.closest("form").addEventListener("reset", () => setTimeout(mostrarEscolha));
+}
+</script>
+</body>
+</html>
